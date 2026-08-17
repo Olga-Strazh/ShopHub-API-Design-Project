@@ -1,0 +1,1075 @@
+openapi: 3.0.3
+
+info:
+  title: ShopHub External REST API
+  description: External REST API for an online shop. Includes auth, users, products, cart, orders and payments.
+  version: 1.0.0
+
+servers:
+  - url: https://api.shophub.example.com/api/v1
+    description: Production server
+  - url: https://staging-api.shophub.example.com/api/v1
+    description: Staging server
+
+tags:
+  - name: Auth
+    description: Authentication operations
+  - name: Users
+    description: User profile operations
+  - name: Products
+    description: Product catalog operations
+  - name: Cart
+    description: Shopping cart operations
+  - name: Orders
+    description: Order operations
+  - name: Payments
+    description: Payment operations
+
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Auth
+      summary: Register a new user
+      operationId: registerUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            example:
+              name: Olivia Strazh
+              email: Olivia@ya.com
+              password: StrongPassword123
+      responses:
+        '201':
+          description: User registered successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: Email already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Login user
+      operationId: loginUser
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: Olivia@ya.com
+              password: StrongPassword123
+      responses:
+        '200':
+          description: User logged in successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /users/me:
+    get:
+      tags:
+        - Users
+      summary: Get current user profile
+      operationId: getCurrentUser
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    patch:
+      tags:
+        - Users
+      summary: Update current user profile
+      operationId: updateCurrentUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRequest'
+            example:
+              name: Olivia Strazhenskikh
+      responses:
+        '200':
+          description: User profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /products:
+    get:
+      tags:
+        - Products
+      summary: Get product list
+      operationId: listProducts
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: search
+          in: query
+          required: false
+          description: Search by product name
+          schema:
+            type: string
+            example: keyboard
+        - name: category
+          in: query
+          required: false
+          description: Filter by category
+          schema:
+            type: string
+            example: electronics
+        - name: sort
+          in: query
+          required: false
+          description: Sort order
+          schema:
+            type: string
+            enum:
+              - price_asc
+              - price_desc
+              - created_at_desc
+            example: price_asc
+      responses:
+        '200':
+          description: Product list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductListResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /products/{productId}:
+    get:
+      tags:
+        - Products
+      summary: Get product by ID
+      operationId: getProductById
+      security: []
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          description: Product ID
+          schema:
+            type: integer
+            format: int64
+            example: 500
+      responses:
+        '200':
+          description: Product details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /cart:
+    get:
+      tags:
+        - Cart
+      summary: Get current user cart
+      operationId: getCart
+      responses:
+        '200':
+          description: Current user cart
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Cart'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    delete:
+      tags:
+        - Cart
+      summary: Clear current user cart
+      operationId: clearCart
+      responses:
+        '204':
+          description: Cart cleared successfully
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /cart/items:
+    post:
+      tags:
+        - Cart
+      summary: Add product to cart
+      operationId: addCartItem
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCartItemRequest'
+            example:
+              productId: 500
+              quantity: 2
+      responses:
+        '201':
+          description: Cart item added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /cart/items/{cartItemId}:
+    patch:
+      tags:
+        - Cart
+      summary: Update cart item quantity
+      operationId: updateCartItem
+      parameters:
+        - name: cartItemId
+          in: path
+          required: true
+          description: Cart item ID
+          schema:
+            type: integer
+            format: int64
+            example: 7001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCartItemRequest'
+            example:
+              quantity: 3
+      responses:
+        '200':
+          description: Cart item updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CartItem'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    delete:
+      tags:
+        - Cart
+      summary: Delete cart item
+      operationId: deleteCartItem
+      parameters:
+        - name: cartItemId
+          in: path
+          required: true
+          description: Cart item ID
+          schema:
+            type: integer
+            format: int64
+            example: 7001
+      responses:
+        '204':
+          description: Cart item deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /orders:
+    post:
+      tags:
+        - Orders
+      summary: Create order from current cart
+      operationId: createOrder
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '201':
+          description: Order created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+    get:
+      tags:
+        - Orders
+      summary: Get current user orders
+      operationId: listOrders
+      parameters:
+        - $ref: '#/components/parameters/PageParam'
+        - $ref: '#/components/parameters/LimitParam'
+        - name: status
+          in: query
+          required: false
+          description: Filter by order status
+          schema:
+            $ref: '#/components/schemas/OrderStatus'
+      responses:
+        '200':
+          description: User order list
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderListResponse'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /orders/{orderId}:
+    get:
+      tags:
+        - Orders
+      summary: Get order by ID
+      operationId: getOrderById
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: Order ID
+          schema:
+            type: integer
+            format: int64
+            example: 5001
+      responses:
+        '200':
+          description: Order details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /orders/{orderId}/cancel:
+    post:
+      tags:
+        - Orders
+      summary: Cancel order
+      operationId: cancelOrder
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: Order ID
+          schema:
+            type: integer
+            format: int64
+            example: 5001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOrderRequest'
+      responses:
+        '200':
+          description: Order cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /payments:
+    post:
+      tags:
+        - Payments
+      summary: Create payment for order
+      operationId: createPayment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePaymentRequest'
+      responses:
+        '201':
+          description: Payment created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /payments/{paymentId}:
+    get:
+      tags:
+        - Payments
+      summary: Get payment by ID
+      operationId: getPaymentById
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          description: Payment ID
+          schema:
+            type: integer
+            format: int64
+            example: 9001
+      responses:
+        '200':
+          description: Payment details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    PageParam:
+      name: page
+      in: query
+      required: false
+      description: Page number starting from 1
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+        example: 1
+
+    LimitParam:
+      name: limit
+      in: query
+      required: false
+      description: Number of items per page
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+        example: 20
+
+  responses:
+    BadRequest:
+      description: Bad request or validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Unauthorized:
+      description: Authentication is required or token is invalid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+    Conflict:
+      description: Request conflicts with current resource state
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required:
+        - name
+        - email
+        - password
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: Olivia Strazh
+        email:
+          type: string
+          format: email
+          example: Olivia@ya.com
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+          example: StrongPassword123
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: Olivia@ya.com
+        password:
+          type: string
+          example: StrongPassword123
+
+    AuthResponse:
+      type: object
+      required:
+        - user
+        - accessToken
+        - refreshToken
+      properties:
+        user:
+          $ref: '#/components/schemas/User'
+        accessToken:
+          type: string
+          example: jwt-access-token
+        refreshToken:
+          type: string
+          example: jwt-refresh-token
+
+    UpdateUserRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 2
+          maxLength: 100
+          example: Olivia Strazhenskikh
+
+    User:
+      type: object
+      required:
+        - id
+        - name
+        - email
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          example: Olivia Strazh
+        email:
+          type: string
+          format: email
+          example: Olivia@ya.com
+        status:
+          $ref: '#/components/schemas/UserStatus'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-08-17T10:00:00Z'
+
+    UserStatus:
+      type: string
+      enum:
+        - active
+        - blocked
+      example: active
+
+    Product:
+      type: object
+      required:
+        - id
+        - name
+        - category
+        - price
+        - stockQuantity
+        - status
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 500
+        name:
+          type: string
+          example: phone
+        description:
+          type: string
+          example: phone blue
+        category:
+          type: string
+          example: electronics
+        price:
+          $ref: '#/components/schemas/Money'
+        stockQuantity:
+          type: integer
+          minimum: 0
+          example: 25
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-08-01T09:00:00Z'
+
+    ProductStatus:
+      type: string
+      enum:
+        - active
+        - inactive
+        - out_of_stock
+      example: active
+
+    ProductListResponse:
+      type: object
+      required:
+        - items
+        - pagination
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Product'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    Cart:
+      type: object
+      required:
+        - id
+        - userId
+        - items
+        - totalPrice
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 3001
+        userId:
+          type: integer
+          format: int64
+          example: 1
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CartItem'
+        totalPrice:
+          $ref: '#/components/schemas/Money'
+
+    CartItem:
+      type: object
+      required:
+        - id
+        - productId
+        - productName
+        - quantity
+        - unitPrice
+        - totalPrice
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 7001
+        productId:
+          type: integer
+          format: int64
+          example: 1001
+        productName:
+          type: string
+          example: phone
+        quantity:
+          type: integer
+          minimum: 1
+          example: 2
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        totalPrice:
+          $ref: '#/components/schemas/Money'
+
+    AddCartItemRequest:
+      type: object
+      required:
+        - productId
+        - quantity
+      properties:
+        productId:
+          type: integer
+          format: int64
+          example: 1001
+        quantity:
+          type: integer
+          minimum: 1
+          example: 2
+
+    UpdateCartItemRequest:
+      type: object
+      required:
+        - quantity
+      properties:
+        quantity:
+          type: integer
+          minimum: 1
+          example: 3
+
+    CreateOrderRequest:
+      type: object
+      required:
+        - deliveryAddress
+      properties:
+        deliveryAddress:
+          $ref: '#/components/schemas/Address'
+
+    CancelOrderRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 500
+          example: Customer changed mind
+
+    Order:
+      type: object
+      required:
+        - id
+        - userId
+        - status
+        - items
+        - totalPrice
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 5001
+        userId:
+          type: integer
+          format: int64
+          example: 1
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        totalPrice:
+          $ref: '#/components/schemas/Money'
+        deliveryAddress:
+          $ref: '#/components/schemas/Address'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-08-17T10:30:00Z'
+        cancelledAt:
+          type: string
+          format: date-time
+          nullable: true
+          example: '2026-08-17T11:00:00Z'
+
+    OrderSummary:
+      type: object
+      required:
+        - id
+        - userId
+        - status
+        - totalPrice
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 5001
+        userId:
+          type: integer
+          format: int64
+          example: 1
+        status:
+          $ref: '#/components/schemas/OrderStatus'
+        totalPrice:
+          $ref: '#/components/schemas/Money'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-08-17T10:30:00Z'
+
+    OrderItem:
+      type: object
+      required:
+        - productId
+        - productName
+        - quantity
+        - unitPrice
+        - totalPrice
+      properties:
+        productId:
+          type: integer
+          format: int64
+          example: 1001
+        productName:
+          type: string
+          example: phone
+        quantity:
+          type: integer
+          minimum: 1
+          example: 2
+        unitPrice:
+          $ref: '#/components/schemas/Money'
+        totalPrice:
+          $ref: '#/components/schemas/Money'
+
+    OrderStatus:
+      type: string
+      enum:
+        - created
+        - paid
+        - processing
+        - shipped
+        - delivered
+        - cancelled
+      example: created
+
+    OrderListResponse:
+      type: object
+      required:
+        - items
+        - pagination
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderSummary'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+
+    CreatePaymentRequest:
+      type: object
+      required:
+        - orderId
+        - paymentMethod
+      properties:
+        orderId:
+          type: integer
+          format: int64
+          example: 5001
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethod'
+
+    Payment:
+      type: object
+      required:
+        - id
+        - orderId
+        - status
+        - amount
+        - paymentMethod
+        - createdAt
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 9001
+        orderId:
+          type: integer
+          format: int64
+          example: 5001
+        status:
+          $ref: '#/components/schemas/PaymentStatus'
+        amount:
+          $ref: '#/components/schemas/Money'
+        paymentMethod:
+          $ref: '#/components/schemas/PaymentMethod'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-08-17T10:35:00Z'
+
+    PaymentMethod:
+      type: string
+      enum:
+        - card
+        - paypal
+      example: card
+
+    PaymentStatus:
+      type: string
+      enum:
+        - pending
+        - succeeded
+        - failed
+        - cancelled
+      example: pending
+
+    Address:
+      type: object
+      required:
+        - country
+        - city
+        - street
+        - building
+        - postalCode
+      properties:
+        country:
+          type: string
+          example: RU
+        city:
+          type: string
+          example: Tymen
+        street:
+          type: string
+          example: Lenina
+        building:
+          type: string
+          example: '10'
+        postalCode:
+          type: string
+          example: '625025'
+
+    Money:
+      type: object
+      required:
+        - amountMinor
+        - currency
+      properties:
+        amountMinor:
+          type: integer
+          format: int64
+          description: Amount in minor currency units, for example cents
+          example: 8988
+        currency:
+          type: string
+          minLength: 3
+          maxLength: 3
+          example: RUB
+
+    Pagination:
+      type: object
+      required:
+        - page
+        - limit
+        - total
+        - totalPages
+      properties:
+        page:
+          type: integer
+          minimum: 1
+          example: 1
+        limit:
+          type: integer
+          minimum: 1
+          maximum: 100
+          example: 20
+        total:
+          type: integer
+          minimum: 0
+          example: 125
+        totalPages:
+          type: integer
+          minimum: 0
+          example: 7
+
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+        - requestId
+      properties:
+        code:
+          type: string
+          example: VALIDATION_ERROR
+        message:
+          type: string
+          example: Request validation failed
+        details:
+          type: array
+          items:
+            $ref: '#/components/schemas/ErrorDetail'
+        requestId:
+          type: string
+          example: req_abc123
+
+    ErrorDetail:
+      type: object
+      required:
+        - field
+        - message
+      properties:
+        field:
+          type: string
+          example: email
+        message:
+          type: string
+          example: Invalid email format
