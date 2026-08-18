@@ -1,0 +1,349 @@
+syntax = "proto3";
+
+package shophub.internal;
+
+service UserService {
+  rpc GetUser (GetUserRequest) returns (GetUserResponse);
+  rpc CreateUser (CreateUserRequest) returns (CreateUserResponse);
+}
+
+service ProductService {
+  rpc GetProduct (GetProductRequest) returns (GetProductResponse);
+  rpc ListProducts (ListProductsRequest) returns (ListProductsResponse);
+  rpc CheckProductAvailability (CheckProductAvailabilityRequest) returns (CheckProductAvailabilityResponse);
+  rpc ReserveProducts (ReserveProductsRequest) returns (ReserveProductsResponse);
+  rpc WatchProductStock (WatchProductStockRequest) returns (stream ProductStockUpdate);
+}
+
+service CartService {
+  rpc GetCart (GetCartRequest) returns (GetCartResponse);
+  rpc AddCartItem (AddCartItemRequest) returns (AddCartItemResponse);
+  rpc UpdateCartItem (UpdateCartItemRequest) returns (UpdateCartItemResponse);
+  rpc ClearCart (ClearCartRequest) returns (ClearCartResponse);
+}
+
+service OrderService {
+  rpc CreateOrder (CreateOrderRequest) returns (CreateOrderResponse);
+  rpc GetOrder (GetOrderRequest) returns (GetOrderResponse);
+  rpc ListUserOrders (ListUserOrdersRequest) returns (ListUserOrdersResponse);
+  rpc CancelOrder (CancelOrderRequest) returns (CancelOrderResponse);
+  rpc WatchOrderStatus (WatchOrderStatusRequest) returns (stream OrderStatusUpdate);
+}
+
+service PaymentService {
+  rpc CreatePayment (CreatePaymentRequest) returns (CreatePaymentResponse);
+  rpc GetPayment (GetPaymentRequest) returns (GetPaymentResponse);
+  rpc UpdatePaymentStatus (UpdatePaymentStatusRequest) returns (UpdatePaymentStatusResponse);
+}
+
+message User {
+  int64 id = 1;
+  string name = 2;
+  string email = 3;
+  UserStatus status = 4;
+  string created_at = 5;
+}
+
+enum UserStatus {
+  USER_STATUS_UNSPECIFIED = 0;
+  USER_STATUS_ACTIVE = 1;
+  USER_STATUS_BLOCKED = 2;
+}
+
+message Product {
+  int64 id = 1;
+  string name = 2;
+  string description = 3;
+  string category = 4;
+  Money price = 5;
+  int32 stock_quantity = 6;
+  ProductStatus status = 7;
+  string created_at = 8;
+}
+
+enum ProductStatus {
+  PRODUCT_STATUS_UNSPECIFIED = 0;
+  PRODUCT_STATUS_ACTIVE = 1;
+  PRODUCT_STATUS_INACTIVE = 2;
+  PRODUCT_STATUS_OUT_OF_STOCK = 3;
+}
+
+message Cart {
+  int64 id = 1;
+  int64 user_id = 2;
+  repeated CartItem items = 3;
+  Money total_price = 4;
+}
+
+message CartItem {
+  int64 id = 1;
+  int64 product_id = 2;
+  string product_name = 3;
+  int32 quantity = 4;
+  Money unit_price = 5;
+  Money total_price = 6;
+}
+
+message Order {
+  int64 id = 1;
+  int64 user_id = 2;
+  OrderStatus status = 3;
+  repeated OrderItem items = 4;
+  Money total_price = 5;
+  Address delivery_address = 6;
+  string created_at = 7;
+  optional string cancelled_at = 8;
+}
+
+message OrderItem {
+  int64 product_id = 1;
+  string product_name = 2;
+  int32 quantity = 3;
+  Money unit_price = 4;
+  Money total_price = 5;
+}
+
+enum OrderStatus {
+  ORDER_STATUS_UNSPECIFIED = 0;
+  ORDER_STATUS_CREATED = 1;
+  ORDER_STATUS_PAID = 2;
+  ORDER_STATUS_PROCESSING = 3;
+  ORDER_STATUS_SHIPPED = 4;
+  ORDER_STATUS_DELIVERED = 5;
+  ORDER_STATUS_CANCELLED = 6;
+}
+
+message Payment {
+  int64 id = 1;
+  int64 order_id = 2;
+  PaymentStatus status = 3;
+  Money amount = 4;
+  PaymentMethod payment_method = 5;
+  string created_at = 6;
+}
+
+enum PaymentStatus {
+  PAYMENT_STATUS_UNSPECIFIED = 0;
+  PAYMENT_STATUS_PENDING = 1;
+  PAYMENT_STATUS_SUCCEEDED = 2;
+  PAYMENT_STATUS_FAILED = 3;
+  PAYMENT_STATUS_CANCELLED = 4;
+}
+
+enum PaymentMethod {
+  PAYMENT_METHOD_UNSPECIFIED = 0;
+  PAYMENT_METHOD_CARD = 1;
+  PAYMENT_METHOD_PAYPAL = 2;
+}
+
+message Money {
+  int64 amount_minor = 1;
+  string currency = 2;
+}
+
+message Address {
+  string country = 1;
+  string city = 2;
+  string street = 3;
+  string building = 4;
+  string postal_code = 5;
+}
+
+message PaginationRequest {
+  int32 page = 1;
+  int32 limit = 2;
+}
+
+message PaginationResponse {
+  int32 page = 1;
+  int32 limit = 2;
+  int64 total = 3;
+  int32 total_pages = 4;
+}
+
+message GetUserRequest {
+  int64 user_id = 1;
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
+message CreateUserRequest {
+  string name = 1;
+  string email = 2;
+}
+
+message CreateUserResponse {
+  User user = 1;
+}
+
+message GetProductRequest {
+  int64 product_id = 1;
+}
+
+message GetProductResponse {
+  Product product = 1;
+}
+
+message ListProductsRequest {
+  PaginationRequest pagination = 1;
+  optional string search = 2;
+  optional string category = 3;
+}
+
+message ListProductsResponse {
+  repeated Product products = 1;
+  PaginationResponse pagination = 2;
+}
+
+message CheckProductAvailabilityRequest {
+  int64 product_id = 1;
+  int32 quantity = 2;
+}
+
+message CheckProductAvailabilityResponse {
+  int64 product_id = 1;
+  bool available = 2;
+  int32 available_quantity = 3;
+}
+
+message ReserveProductsRequest {
+  repeated ReserveProductItem items = 1;
+}
+
+message ReserveProductItem {
+  int64 product_id = 1;
+  int32 quantity = 2;
+}
+
+message ReserveProductsResponse {
+  bool success = 1;
+  repeated ProductReservationResult results = 2;
+}
+
+message ProductReservationResult {
+  int64 product_id = 1;
+  bool reserved = 2;
+  optional string reason = 3;
+}
+
+message WatchProductStockRequest {
+  int64 product_id = 1;
+}
+
+message ProductStockUpdate {
+  int64 product_id = 1;
+  int32 stock_quantity = 2;
+  string updated_at = 3;
+}
+
+message GetCartRequest {
+  int64 user_id = 1;
+}
+
+message GetCartResponse {
+  Cart cart = 1;
+}
+
+message AddCartItemRequest {
+  int64 user_id = 1;
+  int64 product_id = 2;
+  int32 quantity = 3;
+}
+
+message AddCartItemResponse {
+  CartItem item = 1;
+}
+
+message UpdateCartItemRequest {
+  int64 user_id = 1;
+  int64 cart_item_id = 2;
+  int32 quantity = 3;
+}
+
+message UpdateCartItemResponse {
+  CartItem item = 1;
+}
+
+message ClearCartRequest {
+  int64 user_id = 1;
+}
+
+message ClearCartResponse {
+  bool success = 1;
+}
+
+message CreateOrderRequest {
+  int64 user_id = 1;
+  Address delivery_address = 2;
+}
+
+message CreateOrderResponse {
+  Order order = 1;
+}
+
+message GetOrderRequest {
+  int64 order_id = 1;
+}
+
+message GetOrderResponse {
+  Order order = 1;
+}
+
+message ListUserOrdersRequest {
+  int64 user_id = 1;
+  PaginationRequest pagination = 2;
+  optional OrderStatus status = 3;
+}
+
+message ListUserOrdersResponse {
+  repeated Order orders = 1;
+  PaginationResponse pagination = 2;
+}
+
+message CancelOrderRequest {
+  int64 order_id = 1;
+  string reason = 2;
+}
+
+message CancelOrderResponse {
+  Order order = 1;
+}
+
+message WatchOrderStatusRequest {
+  int64 order_id = 1;
+}
+
+message OrderStatusUpdate {
+  int64 order_id = 1;
+  OrderStatus status = 2;
+  string changed_at = 3;
+}
+
+message CreatePaymentRequest {
+  int64 order_id = 1;
+  PaymentMethod payment_method = 2;
+}
+
+message CreatePaymentResponse {
+  Payment payment = 1;
+}
+
+message GetPaymentRequest {
+  int64 payment_id = 1;
+}
+
+message GetPaymentResponse {
+  Payment payment = 1;
+}
+
+message UpdatePaymentStatusRequest {
+  int64 payment_id = 1;
+  PaymentStatus status = 2;
+}
+
+message UpdatePaymentStatusResponse {
+  Payment payment = 1;
+}
+
